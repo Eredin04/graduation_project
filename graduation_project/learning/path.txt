@@ -1,0 +1,52 @@
+1. Initialization & Mapping (Phase 1)
+This is for your setup script where you click the static Example.jpg to map the 4-point polygons for MySQL.
+
+I/O & Display:
+
+cv2.imread(): To load the initial static image.
+
+cv2.imshow(), cv2.namedWindow(), cv2.waitKey(), cv2.destroyAllWindows(): The HighGUI event loop to keep the window open while you click.
+
+The Mouse Callback:
+
+cv2.setMouseCallback(): The event listener.
+
+cv2.EVENT_LBUTTONDOWN: The specific flag to trigger when you left-click a corner.
+
+Visual Feedback (Drawing):
+
+cv2.circle(): To drop a dot where you clicked so you don't lose track.
+
+cv2.polylines(): To connect your 4 dots into a visible parking spot on the screen.
+
+cv2.putText(): To label the spot number (e.g., "Spot 12") on the image while mapping.
+
+2. The Intersection Math (Phase 3)
+YOLOv8 will give you a bounding box for the car. OpenCV handles the spatial math to determine if that box overlaps the MySQL polygon by >15%. OpenCV calculates area overlap using "Masks" (binary black/white images).
+
+Mask Generation:
+
+np.zeros(): (NumPy, not OpenCV, but essential here) Creates a blank black canvas the same size as your camera frame.
+
+cv2.fillPoly(): You use this to draw a solid white shape of your 4-point parking spot onto the black canvas. You do this again for the YOLO bounding box on a separate canvas.
+
+The 15% Overlap Logic:
+
+cv2.bitwise_and(): You overlap the spot mask and the car mask. This function isolates only the pixels where the car and the spot intersect.
+
+cv2.countNonZero(): You count the white pixels in the intersection and divide by the total white pixels of the parking spot. If the result is > 0.15, the system triggers the occupied or double-parking flag.
+
+3. Drone Feed & Visual Proof Pipeline (Phase 4)
+When you connect the PX4 SITL drone, you need to grab frames, draw the evidence, and save the snapshot for the SvelteKit dashboard.
+
+Video Capture:
+
+cv2.VideoCapture(): To connect to the simulated camera feed UDP stream or virtual device.
+
+.read() and .release(): To grab a single frame for YOLO to process, and to close the stream.
+
+Visual Proof Generation:
+
+cv2.rectangle(): To draw YOLO's bounding box onto the frame before saving it.
+
+cv2.imwrite(): To save the final annotated .jpg directly into your SvelteKit static/ or public/ folder so the UI can serve it.
