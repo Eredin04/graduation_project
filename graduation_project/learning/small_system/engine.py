@@ -1,4 +1,3 @@
-from torch import dtype
 from ultralytics import YOLO
 import cv2
 import numpy as np
@@ -12,6 +11,9 @@ with open('parking_spots.json', 'r') as file:
 parking_spots = {}
 
 frame = cv2.imread('./assets/big_parking_lot.png')
+if frame is None:
+    raise ValueError("Image not found or unable to read")
+
 height, width, channels = frame.shape
 
 results = model('./assets/big_parking_lot.png', classes=[3, 4, 5, 8], conf=0.25)
@@ -27,7 +29,9 @@ for spot_name, spot_polygon in raw_parking.items():
     spot_area = cv2.countNonZero(spot_canvas)
 
     print(f'Size of {spot_name} is {spot_area} pixels')
-    
+
+    is_occupied = False
+
     for box in boxes:
         x1, y1, x2, y2 = [int(val) for val in box.xyxy[0].tolist()]
 
@@ -36,10 +40,29 @@ for spot_name, spot_polygon in raw_parking.items():
 
         overlap_canvas = cv2.bitwise_and(spot_canvas, car_canvas)
         overlap_area = cv2.countNonZero(overlap_canvas)
-        
+
         overlap_percentage = (overlap_area / spot_area) * 100
 
-        print(f'overlap_area for {spot_name} is {overlap_area}')
-        break
+        if overlap_percentage > 15.0:
+            is_occupied = True
+            print(f'Found A car Overlap: {overlap_percentage:.2f}%')
+            break
+
+    if is_occupied:
+        print(f'{spot_name}: Occupied')
+        color = (0, 0, 255)
+        label = 'Occupied'
+    else:
+        print(f'{spot_name}: Free')
+        color = (0, 255, 0)
+        label = 'Free'
+
+    cv2.polylines(frame, [numpy_matrix], True, color, 2)
+    x_min = numpy_matrix[:,0].min()
+    y_min = numpy_matrix[:,1].min()
+    cv2.putText(frame, label, (x_min, y_min), cv2.FONT_ITALIC, 0.6, color, 1)
+
+cv2.imwrite('parking_spots.png', frame)
+
 
 print('\nworks well')
