@@ -10,6 +10,11 @@ with open('parking_spots.json', 'r') as file:
 
 parking_spots = {}
 
+for spot_name, spot_polygon in raw_parking.items():
+    parking_spots[spot_name] = np.array(spot_polygon, dtype=np.int32)
+
+
+
 frame = cv2.imread('./assets/big_parking_lot.png')
 if frame is None:
     raise ValueError("Image not found or unable to read")
@@ -20,10 +25,7 @@ results = model('./assets/big_parking_lot.png', classes=[3, 4, 5, 8], conf=0.25)
 
 boxes = results[0].boxes
 
-for spot_name, spot_polygon in raw_parking.items():
-    numpy_matrix = np.array(spot_polygon, dtype=np.int32)
-    parking_spots[spot_name] = numpy_matrix
-
+for spot_name, numpy_matrix in parking_spots.items():
     spot_canvas = np.zeros((height, width), dtype=np.uint8)
     cv2.fillPoly(spot_canvas, [numpy_matrix], 255)
     spot_area = cv2.countNonZero(spot_canvas)
