@@ -9,7 +9,8 @@ with open('parking_spots.json', 'r') as file:
     raw_parking = json.load(file)
 
 parking_spots = {}
-
+total_free = 0
+total_occupied = 0
 for spot_name, spot_polygon in raw_parking.items():
     parking_spots[spot_name] = np.array(spot_polygon, dtype=np.int32)
 
@@ -37,6 +38,8 @@ for spot_name, numpy_matrix in parking_spots.items():
     for box in boxes:
         x1, y1, x2, y2 = [int(val) for val in box.xyxy[0].tolist()]
 
+        cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 255, 0), 1)
+
         car_canvas = np.zeros((height, width), dtype=np.uint8)
         cv2.rectangle(car_canvas, (x1, y1), (x2, y2), 255, -1)
 
@@ -54,15 +57,23 @@ for spot_name, numpy_matrix in parking_spots.items():
         print(f'{spot_name}: Occupied')
         color = (0, 0, 255)
         label = 'Occupied'
+        total_occupied += 1
     else:
         print(f'{spot_name}: Free')
         color = (0, 255, 0)
         label = 'Free'
+        total_free +=1
 
-    cv2.polylines(frame, [numpy_matrix], True, color, 2)
-    x_min = numpy_matrix[:,0].min()
-    y_min = numpy_matrix[:,1].min()
-    cv2.putText(frame, label, (x_min, y_min), cv2.FONT_ITALIC, 0.6, color, 1)
+    cv2.polylines(frame, [numpy_matrix], True, color, 1)
+    
+    overlay = frame.copy()
+    cv2.rectangle(overlay, (10, 10), (400, 100), (211, 211, 211), -1)
+    cv2.addWeighted(overlay, 0.4, frame, 0.6, 0, frame)
+
+    cv2.putText(frame, f'Empty parking spots: {total_free}', (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+
+    cv2.putText(frame, f'Occupied parking spots: {total_occupied}', (20, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+
 
 cv2.imwrite('parking_spots.png', frame)
 

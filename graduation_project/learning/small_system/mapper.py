@@ -1,24 +1,30 @@
 import cv2
+import numpy as np
 import json
 
 current_spot = []
 parking_lot = []
-
+click_history = []
 
 def my_callback(evt, x, y, flags, params):
 	if evt == cv2.EVENT_RBUTTONDOWN:
-		current_spot.append((x, y))
-		print(current_spot)
-		cv2.circle(img, (x, y), radius=2, color=(255, 0, 0), thickness= -1)
-		if len(current_spot) > 1:
-			cv2.line(img, current_spot[-2], current_spot[-1], thickness=1, color=(255, 0, 0), lineType=cv2.LINE_AA)
-		if len(current_spot) == 4:
-			parking_lot.append(current_spot.copy())
-			cv2.line(img, current_spot[0], current_spot[-1], thickness=1, color=(255, 0, 0), lineType=cv2.LINE_AA)
-			print('Parking Lot: ', parking_lot)
-			current_spot.clear()
+        click_history.append((x, y))
+        current_spot.append((x, y)) 
+        pritn(current_spot)
 
-img = cv2.imread('assets/big_parking_lot.png')
+
+		# current_spot.append((x, y))
+		# print(current_spot)
+		# cv2.circle(img, (x, y), radius=2, color=(255, 0, 0), thickness= -1)
+		# if len(current_spot) > 1:
+		# 	cv2.line(img, current_spot[-2], current_spot[-1], thickness=1, color=(255, 0, 0), lineType=cv2.LINE_AA)
+		# if len(current_spot) == 4:
+		# 	parking_lot.append(current_spot.copy())
+		# 	cv2.line(img, current_spot[0], current_spot[-1], thickness=1, color=(255, 0, 0), lineType=cv2.LINE_AA)
+		# 	print('Parking Lot: ', parking_lot)
+		# 	current_spot.clear()
+
+img = cv2.imread('./assets/empty_parking.jpg')
 window_title = 'parking_lot'
 cv2.namedWindow(window_title)
 cv2.setMouseCallback(window_title, my_callback)
