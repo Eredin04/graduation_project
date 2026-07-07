@@ -11,31 +11,35 @@ with open('parking_spots.json', 'r') as file:
 parking_spots = {}
 total_free = 0
 total_occupied = 0
-
-
+legaly_parking_cars = set()
+total_illegal_parking = 0
 car_class = 3 
 cars = 0
 
-for spot_name, spot_polygon in raw_parking.items():
-    parking_spots[spot_name] = np.array(spot_polygon, dtype=np.int32)
+    # base_color = (255, 0, 0) if spot_type == 'disable' else (0, 255, 0)
 
 
 
-frame = cv2.imread('./assets/occupied_parking.jpg')
+frame = cv2.imread('./assets/occupied_parking2.jpg')
+
 if frame is None:
     raise ValueError("Image not found or unable to read")
 
 height, width, channels = frame.shape
 
-results = model('./assets/occupied_parking.jpg', classes=[3, 4, 5, 8], conf=0.25)
+results = model('./assets/occupied_parking2.jpg', classes=[3, 4, 5, 8], conf=0.25)
 
 boxes = results[0].boxes
 
-for spot_name, numpy_matrix in parking_spots.items():
+for spot_name, spot_data in raw_parking.items():
+    spot_type = spot_data["type"]
+    spot_polygon = spot_data["coordinates"]
+    numpy_matrix = np.array(spot_polygon, dtype=np.int32)
+
     spot_canvas = np.zeros((height, width), dtype=np.uint8)
     cv2.fillPoly(spot_canvas, [numpy_matrix], 255)
     spot_area = cv2.countNonZero(spot_canvas)
-
+    
     print(f'Size of {spot_name} is {spot_area} pixels')
 
     is_occupied = False
@@ -46,11 +50,10 @@ for spot_name, numpy_matrix in parking_spots.items():
         classes = boxes.cls.tolist()         
         cars = classes.count(car_class)
 
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 255, 0), 1)
 
         car_canvas = np.zeros((height, width), dtype=np.uint8)
         cv2.rectangle(car_canvas, (x1, y1), (x2, y2), 255, -1)
-
+        
         overlap_canvas = cv2.bitwise_and(spot_canvas, car_canvas)
         overlap_area = cv2.countNonZero(overlap_canvas)
 
@@ -59,6 +62,9 @@ for spot_name, numpy_matrix in parking_spots.items():
         if overlap_percentage > 15.0:
             is_occupied = True
             print(f'Found A car Overlap: {overlap_percentage:.2f}%')
+
+            car_detection = (x1, y1, x2, y2)
+            legaly_parking_cars.add(car_detection)
             break
 
     if is_occupied:
@@ -68,23 +74,40 @@ for spot_name, numpy_matrix in parking_spots.items():
         total_occupied += 1
     else:
         print(f'{spot_name}: Free')
-        color = (0, 255, 0)
+        color = (255, 0, 0) if spot_type == 'disable' else (0, 255, 0)
         label = 'Free'
         total_free +=1
-    
-    total_parking_spots = total_free + total_occupied
-
+        
     cv2.polylines(frame, [numpy_matrix], True, color, 1)
+
+
+for box in boxes:
+    x1, y1, x2, y2 = [int(val) for val in box.xyxy[0].tolist()] 
+    car_detection = (x1, y1, x2, y2)
+
+
+    if car_detection not in legaly_parking_cars:
+        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 165, 255), 1)
+        total_illegal_parking += 1
+    else:
+        cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 255, 0), 1)
+
+
+
+
+total_parking_spots = total_free + total_occupied
+
     
-    overlay = frame.copy()
-    cv2.rectangle(overlay, (10, 10), (400, 200), (211, 211, 211), -1)
-    cv2.addWeighted(overlay, 0.4, frame, 0.6, 0, frame)
+overlay = frame.copy()
+cv2.rectangle(overlay, (10, 10), (400, 200), (211, 211, 211), -1)
+cv2.addWeighted(overlay, 0.4, frame, 0.6, 0, frame)
 
-    cv2.putText(frame, f'Number of Cars: {cars}', (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+cv2.putText(frame, f'Number of Cars: {cars}', (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
-    cv2.putText(frame, f'Empty parking spots: {total_free}', (20, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+cv2.putText(frame, f'Empty parking spots: {total_free}', (20, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
-    cv2.putText(frame, f'Occupied parking spots: {total_occupied}', (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+cv2.putText(frame, f'Occupied parking spots: {total_occupied}', (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+cv2.putText(frame, f'Total illegal parking: {total_illegal_parking}', (20, 165), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
 
 

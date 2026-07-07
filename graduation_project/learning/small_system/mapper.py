@@ -24,7 +24,10 @@ def my_callback(evt, x, y, flags, params):
            shape = np.array([point_1, point_2, point_3, point_4], dtype=np.int32)
             
            cv2.polylines(img, [shape], isClosed=True, color=(0, 255, 0), thickness=2)
-           parking_lot.append([point_1, point_2, point_3, point_4])
+           parking_lot.append({
+               'type': current_spot_type,
+               'coordinates': [point_1, point_2, point_3, point_4]
+               })
            print(f'parking spots: {parking_lot}')
            click_history.clear()
 
@@ -45,15 +48,16 @@ window_title = 'parking_lot'
 cv2.namedWindow(window_title)
 cv2.setMouseCallback(window_title, my_callback)
 
-while True:	
-	cv2.imshow(window_title, img)
-    key = cv2.waitKey(1) & 0xFF 
+while True:
+    cv2.imshow(window_title, img)
+    key = cv2.waitKey(1) & 0xFF
+    
     if key == ord('d'):
         current_spot_type = 'disable'
     elif key == ord('n'):
         current_spot_type = 'normal'
-    else:
-        break 
+    elif key == ord('q'):
+        break
 
 cv2.destroyAllWindows()
 
