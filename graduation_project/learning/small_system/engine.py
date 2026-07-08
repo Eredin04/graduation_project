@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import json
 
-model = YOLO('Yolov8n-visdrone.pt')
+model = YOLO('yolov8n-visdrone.pt')
 
 with open('parking_spots.json', 'r') as file:
     raw_parking = json.load(file)
@@ -13,7 +13,7 @@ total_free = 0
 total_occupied = 0
 legaly_parking_cars = set()
 total_illegal_parking = 0
-car_class = 3 
+# car_class = 3 
 cars = 0
 
     # base_color = (255, 0, 0) if spot_type == 'disable' else (0, 255, 0)
@@ -27,9 +27,11 @@ if frame is None:
 
 height, width, channels = frame.shape
 
-results = model('./assets/occupied_parking2.jpg', classes=[3, 4, 5, 8], conf=0.25)
+results = model('./assets/occupied_parking2.jpg', classes=[3, 4, 5, 8], conf=0.25, agnostic_nms=True)
 
 boxes = results[0].boxes
+
+total_vechiles = len(boxes)
 
 for spot_name, spot_data in raw_parking.items():
     spot_type = spot_data["type"]
@@ -47,13 +49,10 @@ for spot_name, spot_data in raw_parking.items():
     for box in boxes:
         x1, y1, x2, y2 = [int(val) for val in box.xyxy[0].tolist()]
 
-        classes = boxes.cls.tolist()         
-        cars = classes.count(car_class)
-
 
         car_canvas = np.zeros((height, width), dtype=np.uint8)
         cv2.rectangle(car_canvas, (x1, y1), (x2, y2), 255, -1)
-        
+
         overlap_canvas = cv2.bitwise_and(spot_canvas, car_canvas)
         overlap_area = cv2.countNonZero(overlap_canvas)
 
@@ -66,6 +65,20 @@ for spot_name, spot_data in raw_parking.items():
             car_detection = (x1, y1, x2, y2)
             legaly_parking_cars.add(car_detection)
             break
+
+
+        # cx = int((x1 + x2) / 2)
+        # cy = int((y1 + y2) / 2)
+        #
+        # if 0 <= cy < height and 0 <= cx < width:
+        #     if spot_canvas[cy, cx] == 255:
+        #         is_occupied = True
+        #
+        #         car_detection = (x1, y1, x2, y2)
+        #         legaly_parking_cars.add(car_detection)
+        #         break
+        #
+
 
     if is_occupied:
         print(f'{spot_name}: Occupied')
@@ -102,12 +115,13 @@ overlay = frame.copy()
 cv2.rectangle(overlay, (10, 10), (400, 200), (211, 211, 211), -1)
 cv2.addWeighted(overlay, 0.4, frame, 0.6, 0, frame)
 
-cv2.putText(frame, f'Number of Cars: {cars}', (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+cv2.putText(frame, f'Number of Cars: {total_vechiles}', (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
 cv2.putText(frame, f'Empty parking spots: {total_free}', (20, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
 cv2.putText(frame, f'Occupied parking spots: {total_occupied}', (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 cv2.putText(frame, f'Total illegal parking: {total_illegal_parking}', (20, 165), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
+# cv2.putText(frame, f'Classes used in the code {car_class}', (20, 205), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
 
 
@@ -115,7 +129,7 @@ cv2.imwrite('parking_spots.png', frame)
 
 
 
-print(f'Total cars: {cars}')
+print(f'Total cars: {total_vechiles}')
 print(f'Total parking spots: {total_parking_spots}')
 print(f'Total free spots: {total_free}')
 print(f'Total occupied spots: {total_occupied}')
