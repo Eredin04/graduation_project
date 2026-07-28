@@ -1,3 +1,7 @@
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+import matplotlib
+matplotlib.use('Agg')
 from ultralytics import YOLO
 import cv2
 import numpy as np
@@ -58,26 +62,26 @@ for spot_name, spot_data in raw_parking.items():
 
         overlap_percentage = (overlap_area / spot_area) * 100
 
-        if overlap_percentage > 15.0:
-            is_occupied = True
-            print(f'Found A car Overlap: {overlap_percentage:.2f}%')
-
-            car_detection = (x1, y1, x2, y2)
-            legaly_parking_cars.add(car_detection)
-            break
-
-
-        # cx = int((x1 + x2) / 2)
-        # cy = int((y1 + y2) / 2)
+        # if overlap_percentage > 15.0:
+        #     is_occupied = True
+        #     print(f'Found A car Overlap: {overlap_percentage:.2f}%')
         #
-        # if 0 <= cy < height and 0 <= cx < width:
-        #     if spot_canvas[cy, cx] == 255:
-        #         is_occupied = True
+        #     car_detection = (x1, y1, x2, y2)
+        #     legaly_parking_cars.add(car_detection)
+        #     break
         #
-        #         car_detection = (x1, y1, x2, y2)
-        #         legaly_parking_cars.add(car_detection)
-        #         break
-        #
+
+        cx = int((x1 + x2) / 2)
+        cy = int((y1 + y2) / 2)
+
+        if 0 <= cy < height and 0 <= cx < width:
+            if spot_canvas[cy, cx] == 255:
+                is_occupied = True
+
+                car_detection = (x1, y1, x2, y2)
+                legaly_parking_cars.add(car_detection)
+                break
+
 
 
     if is_occupied:
