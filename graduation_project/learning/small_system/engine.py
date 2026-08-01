@@ -1,11 +1,14 @@
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-import matplotlib
-matplotlib.use('Agg')
+
+import torch
+torch.set_num_threads(1)
 from ultralytics import YOLO
 import cv2
 import numpy as np
 import json
+
+print('Initializing Model...')
 
 model = YOLO('yolov8n-visdrone.pt')
 
@@ -31,8 +34,10 @@ if frame is None:
 
 height, width, channels = frame.shape
 
+print('Running YOLO inference on Apple Silicon GPU...')
 results = model('./assets/occupied_parking2.jpg', classes=[3, 4, 5, 8], conf=0.25, agnostic_nms=True)
 
+print("Extracting boxes..")
 boxes = results[0].boxes
 
 total_vechiles = len(boxes)
