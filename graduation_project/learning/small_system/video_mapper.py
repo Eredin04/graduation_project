@@ -25,7 +25,7 @@ def my_callback(evt, x, y, flags, params):
 
             parking_lot.append({
                 'type': current_spot_type,
-                'coordinate': [pt1, pt2, pt3, pt4]
+                'coordinates': [pt1, pt2, pt3, pt4]
                 })
             print(f'parking spots: {parking_lot}')
             click_history.clear()
@@ -44,6 +44,7 @@ else:
     print("Video opened successfully")
 
 ret, frame = cap.read()
+cap.release()
 
 while ret: 
 
