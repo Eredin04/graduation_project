@@ -46,6 +46,8 @@ else:
 ret, frame = cap.read()
 cap.release()
 
+clean_frame = frame.copy()
+
 while ret: 
 
     cv2.imshow(window_title, frame)
@@ -69,5 +71,7 @@ for index, spot in enumerate(parking_lot):
 
 with open('parking_spots.json', 'w') as file:
 	json.dump(parking_spots, file, indent=2)
+
+cv2.imwrite('anchor_frame.jpg', clean_frame)
 
 print('Data saved successfully')

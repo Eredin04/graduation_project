@@ -19,18 +19,70 @@ with open('parking_spots.json', 'r') as file:
 for spot_name, data in parking_data.items():
     data['coordinates'] = np.array(data['coordinates'], dtype=np.int32)
 
-video_path = './assets/fixed_drone.mp4'
+video_path = './assets/fix_drone.mp4'
 cap = cv2.VideoCapture(video_path)
-   
+
+
 if not cap.isOpened():
     print(f"Error: Couldn't open the video")
     exit()
+
+width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+fps = cap.get(cv2.CAP_PROP_FPS)
+if fps == 0 or np.isnan(fps):
+    fps = 30.0
+
+
+output_path = './assets/output_stabilized.mp4'
+fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+
+anchor_frame = cv2.imread('anchor_frame.jpg', cv2.IMREAD_GRAYSCALE)
+
+orb = cv2.ORB_create(nfeatures=1000)
+kp_anchor, desc_anchor = orb.detectAndCompute(anchor_frame, None)
+
+matcher = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
+
 
 while True:
     ret, frame = cap.read()
     if not ret:
         print("End of the video")
         break
+    
+    frame_gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    kp_live, desc_live = orb.detectAndCompute(frame_gray, None)
+
+    H = None
+
+    if desc_live is not None and len(desc_live) > 0:
+        matches = matcher.match(desc_anchor, desc_live)
+
+        matches = sorted(matches, key=lambda x: x.distance)
+        good_matches = matches[:50]
+
+        if len(good_matches) >= 4:
+            src_pts = np.float32([kp_anchor[m.queryIdx].pt for m in good_matches]).reshape(-1, 1, 2)
+            dst_pts = np.float32([kp_live[m.trainIdx].pt for m in good_matches]).reshape(-1, 1, 2) 
+
+            H, mask = cv2.findHomography(src_pts, dst_pts, cv2.RANSAC, 5.0)
+
+
+    dynamic_polygons = {}
+
+    for spot_name, spot_data in parking_data.items():
+        original_poly = spot_data['coordinates']
+        if H is not None:
+
+            pts = np.float32(original_poly).reshape(-1, 1, 2)
+            shifted_pts = cv2.perspectiveTransform(pts, H)
+            dynamic_polygons[spot_name] = np.int32(shifted_pts).reshape(-1, 2)
+
+        else:
+            dynamic_polygons[spot_name] = original_poly
+
 
     total_free = 0
     total_occupied = 0 
@@ -56,14 +108,13 @@ while True:
             cy = int((y1 + y2)/2)
 
             for spot_name, spot_data in parking_data.items():
-                spot_type = spot_data['type']
-                spot_polygon = spot_data['coordinates']
+               spot_polygon = dynamic_polygons[spot_name] 
 
                 
 
-                if cv2.pointPolygonTest(spot_polygon, (cx, cy), False) >= 0:
-                    spot_data['occupied'] = True
-                    break
+               if cv2.pointPolygonTest(spot_polygon, (cx, cy), False) >= 0:
+                spot_data['occupied'] = True
+                break
 
 
 # boxes = results[0].boxes 
@@ -93,7 +144,7 @@ while True:
 
     for spot_name, spot_data in parking_data.items():
         spot_type = spot_data['type']
-        spot_polygon = spot_data['coordinates']
+        spot_polygon = dynamic_polygons[spot_name]
 
         is_occupied = spot_data['occupied']
 
@@ -140,15 +191,19 @@ while True:
     cv2.putText(frame, f'Empty parking spots: {total_free}', (20, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
     cv2.putText(frame, f'Occupied parking spots: {total_occupied}', (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (30, 30, 30), 2)
 
-
+    out.write(frame)
 
     cv2.imshow('Smart Parking', frame)
 
     key = cv2.waitKey(1) & 0xFF
     if key == ord('q'):
         break
-    elif key == ord('s'):
-        cv2.imwrite('parking_spots.png', frame)
+
+
 
 cap.release()
+out.release()
 cv2.destroyAllWindows()
+
+
+print(f'Saved')
