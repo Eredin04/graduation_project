@@ -25,7 +25,7 @@ def my_callback(evt, x, y, flags, params):
 
             parking_lot.append({
                 'type': current_spot_type,
-                'coordinate': [pt1, pt2, pt3, pt4]
+                'coordinates': [pt1, pt2, pt3, pt4]
                 })
             print(f'parking spots: {parking_lot}')
             click_history.clear()
@@ -44,6 +44,9 @@ else:
     print("Video opened successfully")
 
 ret, frame = cap.read()
+cap.release()
+
+clean_frame = frame.copy()
 
 while ret: 
 
@@ -68,5 +71,7 @@ for index, spot in enumerate(parking_lot):
 
 with open('parking_spots.json', 'w') as file:
 	json.dump(parking_spots, file, indent=2)
+
+cv2.imwrite('anchor_frame.jpg', clean_frame)
 
 print('Data saved successfully')
