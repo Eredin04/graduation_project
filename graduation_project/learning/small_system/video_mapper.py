@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 import json
+import sys
+
 
 parking_lot = []
 click_history = []
@@ -32,7 +34,7 @@ def my_callback(evt, x, y, flags, params):
 
 
 
-video_path = './assets/fixed_drone.mp4'
+video_path = sys.argv[1]
 cap = cv2.VideoCapture(video_path)
 window_title = 'first_frame'
 cv2.namedWindow(window_title)

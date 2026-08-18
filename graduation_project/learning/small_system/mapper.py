@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 import json
+import sys
+
 
 parking_lot = []
 click_history = []
@@ -43,7 +45,7 @@ def my_callback(evt, x, y, flags, params):
 		# 	print('Parking Lot: ', parking_lot)
 		# 	current_spot.clear()
 
-img = cv2.imread('./assets/occupied_parking2.jpg')
+img = cv2.imread(sys.argv[1])
 window_title = 'parking_lot'
 cv2.namedWindow(window_title)
 cv2.setMouseCallback(window_title, my_callback)
