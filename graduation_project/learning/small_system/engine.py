@@ -7,6 +7,7 @@ from ultralytics import YOLO
 import cv2
 import numpy as np
 import json
+import sys
 
 print('Initializing Model...')
 
@@ -27,7 +28,7 @@ cars = 0
 
 
 
-frame = cv2.imread('./assets/occupied_parking2.jpg')
+frame = cv2.imread(sys.argv[1])
 
 if frame is None:
     raise ValueError("Image not found or unable to read")

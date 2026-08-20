@@ -7,6 +7,7 @@ torch.set_num_threads(1)
 import cv2
 import numpy as np 
 import json
+import sys
 from ultralytics import YOLO
 
 
@@ -19,8 +20,9 @@ with open('parking_spots.json', 'r') as file:
 for spot_name, data in parking_data.items():
     data['coordinates'] = np.array(data['coordinates'], dtype=np.int32)
 
-video_path = './assets/fix_drone.mp4'
+video_path = sys.argv[1] 
 cap = cv2.VideoCapture(video_path)
+
 
 
 if not cap.isOpened():
