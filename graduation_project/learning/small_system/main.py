@@ -1,6 +1,11 @@
 import subprocess
 from pathlib import Path 
+from tkinter import filedialog
+import tkinter
+import sys
 
+root = tkinter.Tk()
+root.withdraw()
 
 cache_file = Path("Cache.txt")
 saved_media = ""
@@ -11,14 +16,25 @@ if cache_file.exists():
 
 if saved_media:
     print(f'Last media saved: {saved_media}')
-    user_input = input("Press [Enter] to use same media, or type a new file path: ")
+    # change dialog to 'type n to select a file'
+    user_input = input("Press [Enter] to use same media, or type 'n' to select media: ")
 
     if user_input == "":
         current_media = Path(saved_media) 
+    elif user_input == 'n':
+        # add tkinter pop-up window here and change media variable
+        selected_media = filedialog.askopenfilename()
+        current_media = Path(selected_media)
+
+        if not selected_media:
+            print("You didn't selected a media")
+            sys.exit()
     else:
-        current_media = Path(user_input)
+        print('Invalid option')
+        sys.exit
 else:
-    current_media = Path(input("Enter a media file path: "))
+    selected_media = filedialog.askopenfilename()
+    current_media = Path(selected_media)
 
 with open(cache_file, 'w') as file:
     file.write(str(current_media))
