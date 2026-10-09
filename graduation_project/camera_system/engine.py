@@ -11,7 +11,7 @@ import sys
 
 print('Initializing Model...')
 
-model = YOLO('yolov8n-visdrone.pt')
+model = YOLO('./models/yolov8n-visdrone.pt')
 
 with open('parking_spots.json', 'r') as file:
     raw_parking = json.load(file)
