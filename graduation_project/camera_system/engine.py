@@ -35,8 +35,7 @@ if frame is None:
 
 height, width, channels = frame.shape
 
-print('Running YOLO inference on Apple Silicon GPU...')
-results = model('./assets/occupied_parking2.jpg', classes=[3, 4, 5, 8], conf=0.25, agnostic_nms=True)
+results = model(frame, classes=[3, 4, 5, 8], conf=0.25, agnostic_nms=True)
 
 print("Extracting boxes..")
 boxes = results[0].boxes
@@ -135,7 +134,7 @@ cv2.putText(frame, f'Total illegal parking: {total_illegal_parking}', (20, 165),
 
 
 
-cv2.imwrite('parking_spots.png', frame)
+cv2.imwrite('./results/parking_spots.png', frame)
 
 
 

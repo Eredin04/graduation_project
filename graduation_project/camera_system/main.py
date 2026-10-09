@@ -67,13 +67,13 @@ if current_media.is_file():
             )
             if user_select == "y":
                 subprocess.run(["python3", "engine.py", current_media])
-                subprocess.run([opener, "parking_spots.png"])
+                subprocess.run([opener, "./results/parking_spots.png"])
             else:
                 print("process done")
 
         elif user_select == "e":
             subprocess.run(["python3", "engine.py", current_media])
-            subprocess.run([opener, "parking_spots.png"])
+            subprocess.run([opener, "./results/parking_spots.png"])
         else:
             print("unvalid process")
 
