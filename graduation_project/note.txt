@@ -1,0 +1,13 @@
+
+- Work inside camera_system folder
+
+- All libraries and requiremetns to make the system works inside requiremetns.txt file
+
+- Type pip3 install -r requiremetns.txt to install all requiremetns
+
+- Make a seperate branch before anything you do 
+
+- Don't push directly to main branch
+
+- If you want to test another model there is a folder named models you can try it
+
