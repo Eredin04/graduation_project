@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 from tkinter import filedialog
@@ -46,7 +47,15 @@ if platform.system() == "Darwin":
 elif platform.system() == "Linux":
     opener = "xdg-open"
 else:
-    opener = "start"
+    opener = None
+
+
+def open_results_image():
+    image_path = Path("./results/parking_spots.png")
+    if opener is None:
+        os.startfile(str(image_path))
+    else:
+        subprocess.run([opener, str(image_path)])
 
 if current_media.is_file():
     IMG_EXTS = ["jpg", "jpeg", "png"]
@@ -67,13 +76,13 @@ if current_media.is_file():
             )
             if user_select == "y":
                 subprocess.run(["python3", "engine.py", current_media])
-                subprocess.run([opener, "./results/parking_spots.png"])
+                open_results_image()
             else:
                 print("process done")
 
         elif user_select == "e":
             subprocess.run(["python3", "engine.py", current_media])
-            subprocess.run([opener, "./results/parking_spots.png"])
+            open_results_image()
         else:
             print("unvalid process")
 
